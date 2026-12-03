@@ -75,7 +75,10 @@ def check_modules(
 
 
 def check_session(
-    pipeline: List[Module], sent: Iterable[str], subscribed: Iterable[str]
+    pipeline: List[Module],
+    sent: Iterable[str],
+    subscribed: Iterable[str],
+    server_topics: Iterable[str] = (),
 ) -> None:
     """The session's wiring is complete.
 
@@ -85,6 +88,7 @@ def check_session(
 
     sent = set(sent)
     produced = {m.output_type for m in pipeline if m.output_type is not None}
+    produced.update(server_topics)
     names = sorted(type(m).__name__ for m in pipeline)
     problems: List[str] = []
 

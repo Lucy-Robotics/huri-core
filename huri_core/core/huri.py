@@ -11,6 +11,7 @@ from ray.serve import handle
 
 import huri_core
 from huri_core.core.compat import check_session
+from huri_core.core.events import STATUS_TOPIC
 from huri_core.core.factory import EventData, EventDataFactory, Module, ModuleFactory
 from huri_core.core.module import ModuleWithHandle, ModuleWithId
 from huri_core.core.plugins import installed_modules, module_label
@@ -119,6 +120,7 @@ class HuRI:
             audit.setLevel(logging.INFO)
         self.module_factory = ModuleFactory(handles, installed=installed_modules())
         self.event_factory = EventDataFactory()
+        self.status_event = events.get(STATUS_TOPIC)
         for name, module_cls in modules.items():
             self.module_factory.register(name, module_cls)
 
@@ -193,6 +195,9 @@ class HuRI:
         build reports e.g. "0.4.0.dev0").
         """
         return self.modules_info
+
+    def _server_topics(self) -> List[str]:
+        return [STATUS_TOPIC] if self.status_event is not None else []
 
     @staticmethod
     def _session_topics(
@@ -269,6 +274,7 @@ class HuRI:
                 pipeline,
                 sent=client_config.send,
                 subscribed=topic_list,
+                server_topics=self._server_topics(),
             )
             topics = self._session_topics(client_config, pipeline)
             policy = self._session_policy(client_config, topics)
@@ -310,6 +316,7 @@ class HuRI:
             module_ids=module_ids,
             policy=policy,
             latest_only=client_config.latest_only,
+            status_event=self.status_event,
         )
         logger.info(
             "Client registered with _user_id=%s, config: %s",

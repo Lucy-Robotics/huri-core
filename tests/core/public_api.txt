@@ -14,6 +14,7 @@ huri_core.core.events.BytesEvent.data: bytes
 def huri_core.core.events.BytesEvent.from_wire(data: bytes) -> 'BytesEvent'  [classmethod]
 def huri_core.core.events.BytesEvent.to_wire(self) -> bytes
 def huri_core.core.events.BytesEvent.summarize(self) -> str
+huri_core.core.events.STATUS_TOPIC = 'huri.status'
 class huri_core.core.module.Module(object)
 huri_core.core.module.Module.input_type: str
 huri_core.core.module.Module.output_type: Optional[str]
@@ -144,7 +145,7 @@ def huri_core.core.policy.InterruptPolicy.__init__(self, interrupts: Optional[Ma
 def huri_core.core.policy.InterruptPolicy.check(self, topics: Collection[str]) -> None
 async def huri_core.core.policy.InterruptPolicy.publish(self, graph: 'EventGraph', topic: str, data) -> None
 class huri_core.core.bus.EventGraph(object)
-def huri_core.core.bus.EventGraph.__init__(self, session_id: str = '-', user_id: str = '-', labels: Optional[Mapping[type, str]] = None, audited: Collection[type] = (), log: Optional[huri_core.core.dataclasses.config.LogConfig] = None, module_ids: Optional[Mapping[int, Hashable]] = None, policy: Optional[huri_core.core.policy.EventPolicy] = None, latest_only: Collection[str] = ()) -> None
+def huri_core.core.bus.EventGraph.__init__(self, session_id: str = '-', user_id: str = '-', labels: Optional[Mapping[type, str]] = None, audited: Collection[type] = (), log: Optional[huri_core.core.dataclasses.config.LogConfig] = None, module_ids: Optional[Mapping[int, Hashable]] = None, policy: Optional[huri_core.core.policy.EventPolicy] = None, latest_only: Collection[str] = (), status_event: Optional[Type[huri_core.core.events.EventData]] = None) -> None
 def huri_core.core.bus.EventGraph.register(self, module: huri_core.core.module.Module)
 async def huri_core.core.bus.EventGraph.publish(self, event_topic, data)
 def huri_core.core.bus.EventGraph.dispatch(self, topic, data)
@@ -155,7 +156,7 @@ def huri_core.core.compat.CompatibilityError.__init__(self, problems: List[str])
 def huri_core.core.compat.check_modules(modules: Dict[str, Type[huri_core.core.module.Module]], events: Dict[str, Type[huri_core.core.events.EventData]]) -> None
 def huri_core.core.compat.check_manifests(modules: Dict[str, Type[huri_core.core.module.Module]], manifests: Dict[str, huri_core.core.manifest.ModuleManifest], events: Dict[str, Type[huri_core.core.events.EventData]], installed_version: Callable[[str], Optional[str]] = <function _installed_version>) -> None
 def huri_core.core.compat.check_actuation(modules: Dict[str, Type[huri_core.core.module.Module]], manifests: Dict[str, huri_core.core.manifest.ModuleManifest], opted_in: Iterable[str]) -> List[str]
-def huri_core.core.compat.check_session(pipeline: List[huri_core.core.module.Module], sent: Iterable[str], subscribed: Iterable[str]) -> None
+def huri_core.core.compat.check_session(pipeline: List[huri_core.core.module.Module], sent: Iterable[str], subscribed: Iterable[str], server_topics: Iterable[str] = ()) -> None
 huri_core.cli.COMMANDS_GROUP = 'huri.commands'
 def huri_core.cli.main(argv: Optional[List[str]] = None) -> int
 def huri_core.app.build_app() -> ray.serve.deployment.Application
