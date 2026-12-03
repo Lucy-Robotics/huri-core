@@ -11,11 +11,12 @@ from typing import (
     Hashable,
     Mapping,
     Optional,
+    Type,
     cast,
 )
 
 from .dataclasses.config import LogConfig
-from .events import EventData, _safe_summary
+from .events import STATUS_TOPIC, EventData, _safe_summary
 from .module import Module
 from .policy import EventPolicy
 
@@ -93,7 +94,9 @@ class EventGraph:
         module_ids: Optional[Mapping[int, Hashable]] = None,
         policy: Optional[EventPolicy] = None,
         latest_only: Collection[str] = (),
+        status_event: Optional[Type[EventData]] = None,
     ) -> None:
+        self._status_event = status_event
         self._latest_only = frozenset(latest_only)
         self._log = log or LogConfig()
         self._module_ids = module_ids or {}  # id(module) -> its id in the session
@@ -231,9 +234,36 @@ class EventGraph:
     def _forget(self, task: asyncio.Task):
         self._runs.pop(task, None)
 
+    def _topic(self, module: Module, item: EventData) -> Optional[str]:
+        if self._status_event is not None and isinstance(item, self._status_event):
+            return STATUS_TOPIC
+        return module.output_type
+
+    async def _report_failure(self, module: Module, error: Exception) -> None:
+        if self._status_event is None:
+            return
+        label = self._label(module)
+        try:
+            status = self._status_event.from_wire(
+                {
+                    "level": "error",
+                    "code": "module_failed",
+                    "module": label,
+                    "text": f"{label} failed: {type(error).__name__}",
+                }
+            )
+            await self.publish(STATUS_TOPIC, status)
+        except Exception:
+            logger.exception(
+                "[GRAPH] session=%s could not report the failure of %s",
+                self._session_id,
+                label,
+            )
+
     async def _emit(self, module: Module, item: EventData) -> None:
+        topic = self._topic(module, item)
         logged = logger.isEnabledFor(logging.INFO) and self._log.allows(
-            logging.INFO, module.output_type or "", self._module_ids.get(id(module))
+            logging.INFO, topic or "", self._module_ids.get(id(module))
         )
         # The audit trail ignores the client's log levels: a client can't hide it.
         audited = type(module) in self._audited
@@ -245,7 +275,7 @@ class EventGraph:
                     "[GRAPH] session=%s %s -> %r: %s",
                     self._session_id,
                     label,
-                    module.output_type,
+                    topic,
                     summary,
                 )
             if audited:
@@ -254,12 +284,12 @@ class EventGraph:
                     self._session_id,
                     self._user_id,
                     label,
-                    module.output_type,
+                    topic,
                     summary,
                 )
         # No await before publish: an emitted line means dispatched, and a bus
         # cancel lands only inside the module's own await.
-        await self.publish(module.output_type, item)
+        await self.publish(topic, item)
 
     async def _run(self, module: Module, data):
         try:
@@ -281,12 +311,13 @@ class EventGraph:
                         if item is None:
                             continue
                         await self._emit(module, item)
-                except Exception:
+                except Exception as e:
                     logger.exception(
                         "[GRAPH] session=%s async generator failed in %s",
                         self._session_id,
                         self._label(module),
                     )
+                    await self._report_failure(module, e)
 
             else:
                 coroutine = cast(_Coroutine, result)
@@ -294,12 +325,13 @@ class EventGraph:
                     value = await coroutine
                     if value is not None:
                         await self._emit(module, value)
-                except Exception:
+                except Exception as e:
                     logger.exception(
                         "[GRAPH] session=%s coroutine failed in %s",
                         self._session_id,
                         self._label(module),
                     )
+                    await self._report_failure(module, e)
 
         except asyncio.CancelledError:
             # Else a cancelled actuation run reads like one that completed silently.
@@ -312,12 +344,13 @@ class EventGraph:
                     module.input_type,
                 )
             raise
-        except Exception:
+        except Exception as e:
             logger.exception(
                 "[GRAPH] session=%s process() call failed in %s",
                 self._session_id,
                 self._label(module),
             )
+            await self._report_failure(module, e)
 
 
 def _produces(run: "_Run | None", topics) -> bool:

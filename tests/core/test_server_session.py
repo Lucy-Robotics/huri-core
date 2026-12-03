@@ -1102,3 +1102,44 @@ def test_a_module_ignoring_the_cancellation_does_not_block_finalize(
 
     assert log == ["finalized"]
     assert "stubborn (no distribution) ignored cancellation" in caplog.text
+
+
+@dataclass
+class Status(JsonEvent):
+    level: str
+    code: str
+    text: str
+    module: str = ""
+
+
+class Broken(Module):
+    input_type, output_type = "toy.word", "toy.loud"
+
+    async def process(self, data: Word):
+        raise RuntimeError("model gone")
+
+
+def test_a_failing_module_reaches_the_client_as_a_status():
+    server = Server({"broken": Broken}, {}, {**EVENTS, "huri.status": Status}, ())
+    ws = session_on(
+        server,
+        FakeSocket(
+            handshake({"a": {"name": "broken"}}, ["huri.status"], ["toy.word"]),
+            json.dumps({"topic": "toy.word", "data": {"text": "hi"}}),
+        ),
+    )
+    status = ws.sent[-1]
+    assert status["topic"] == "huri.status"
+    assert status["data"]["level"] == "error"
+    assert status["data"]["code"] == "module_failed"
+    assert "broken" in status["data"]["module"]
+
+
+def test_the_status_topic_needs_an_event_package_that_registers_it():
+    ws = session(
+        FakeSocket(
+            handshake({"a": {"name": "upper"}}, ["huri.status"], ["toy.word"]),
+        )
+    )
+    assert ws.sent[0]["type"] == "session_error"
+    assert "huri.status" in ws.sent[0]["error"]

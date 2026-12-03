@@ -6,7 +6,7 @@ import pytest
 
 from huri_core.core.bus import EventGraph
 from huri_core.core.dataclasses.config import LogConfig
-from huri_core.core.events import BytesEvent, EventData, JsonEvent
+from huri_core.core.events import STATUS_TOPIC, BytesEvent, EventData, JsonEvent
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -514,3 +514,142 @@ async def test_the_audit_trail_ignores_the_sessions_log_levels(graph_logs):
         (False, True),
     ]
     assert not [x for x in _graph_lines(graph_logs) if "[GRAPH]" in x and " -> " in x]
+
+
+@dataclass
+class Status(JsonEvent):
+    level: str
+    code: str
+    text: str
+    module: str = ""
+
+
+def _status_sink(graph: EventGraph) -> list:
+    received: list = []
+
+    class Sink(DummyModule):
+        input_type = STATUS_TOPIC
+
+        async def process(self, data):
+            received.append(data)
+
+    graph.register(Sink())
+    return received
+
+
+async def _settle(graph: EventGraph) -> None:
+    while graph._runs:
+        await asyncio.gather(*list(graph._runs))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["coroutine", "generator", "call"])
+async def test_a_failing_module_is_reported_on_the_status_topic(graph_logs, kind):
+    class Failing(DummyModule):
+        input_type = "voice"
+        output_type = "text"
+
+        if kind == "coroutine":
+
+            async def process(self, data):
+                raise RuntimeError("boom")
+
+        elif kind == "generator":
+
+            async def process(self, data):
+                yield DummyEvent(1)
+                raise RuntimeError("boom")
+
+        else:
+
+            def process(self, data):
+                raise RuntimeError("boom")
+
+    graph = EventGraph("s-1", "alice", {Failing: STT}, status_event=Status)
+    graph.register(Failing())
+    received = _status_sink(graph)
+
+    await graph.publish("voice", DummyEvent(0))
+    await _settle(graph)
+
+    assert received == [
+        Status("error", "module_failed", f"{STT} failed: RuntimeError", STT)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_without_a_status_event_a_failure_is_only_logged(graph_logs):
+    class Failing(DummyModule):
+        input_type = "voice"
+
+        async def process(self, data):
+            raise RuntimeError("boom")
+
+    graph = EventGraph("s-1", "alice", {Failing: STT})
+    graph.register(Failing())
+    received = _status_sink(graph)
+
+    await graph.publish("voice", DummyEvent(0))
+    await _settle(graph)
+
+    assert received == []
+    assert [r.levelno for r in graph_logs.records if r.levelno >= logging.ERROR] == [
+        logging.ERROR
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_status_a_module_yields_goes_to_the_status_topic_not_its_output():
+    class Answering(DummyModule):
+        input_type = "question"
+        output_type = "token"
+
+        async def process(self, data):
+            yield DummyEvent(1)
+            yield Status("warning", "memory_offline", "no memory")
+            yield DummyEvent(2)
+
+    graph = EventGraph(status_event=Status)
+    graph.register(Answering())
+    received = _status_sink(graph)
+    tokens: list = []
+
+    class Tokens(DummyModule):
+        input_type = "token"
+
+        async def process(self, data):
+            tokens.append(data)
+
+    graph.register(Tokens())
+
+    await graph.publish("question", DummyEvent(0))
+    await _settle(graph)
+
+    assert received == [Status("warning", "memory_offline", "no memory")]
+    assert tokens == [DummyEvent(1), DummyEvent(2)]
+
+
+@pytest.mark.asyncio
+async def test_a_status_class_that_cannot_be_built_does_not_break_the_session(
+    graph_logs,
+):
+    @dataclass
+    class Strict(JsonEvent):
+        other: str
+
+    class Failing(DummyModule):
+        input_type = "voice"
+
+        async def process(self, data):
+            raise RuntimeError("boom")
+
+    graph = EventGraph("s-1", "alice", {Failing: STT}, status_event=Strict)
+    graph.register(Failing())
+
+    await graph.publish("voice", DummyEvent(0))
+    await _settle(graph)
+
+    messages = [
+        r.getMessage() for r in graph_logs.records if r.levelno >= logging.ERROR
+    ]
+    assert any("could not report the failure of" in m for m in messages)

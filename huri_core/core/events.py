@@ -6,6 +6,8 @@ logger = logging.getLogger("ray.serve")
 
 WireT = TypeVar("WireT", Mapping[str, Any], bytes)
 
+STATUS_TOPIC = "huri.status"
+
 
 @dataclass
 class EventData(Generic[WireT]):

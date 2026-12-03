@@ -26,7 +26,7 @@ REGENERATE = "python -m tests.core.test_public_api"
 # ref, and its canary against `dev` shows their changes). The bus's EventGraph
 # is in: event policies call its `dispatch` (RELEASING.md).
 PUBLIC = {
-    "huri_core.core.events": ["EventData", "JsonEvent", "BytesEvent"],
+    "huri_core.core.events": ["EventData", "JsonEvent", "BytesEvent", "STATUS_TOPIC"],
     "huri_core.core.module": ["Module", "ModuleWithHandle", "ModuleWithId"],
     "huri_core.core.dataclasses.config": ["ModuleConfig", "ClientConfig", "LogConfig"],
     "huri_core.core.client": [

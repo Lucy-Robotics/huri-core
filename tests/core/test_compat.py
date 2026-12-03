@@ -89,3 +89,14 @@ def test_input_is_produced_by_the_client_or_another_module():
 def test_subscription_to_a_topic_nobody_emits_is_rejected():
     with pytest.raises(CompatibilityError, match="hook topic.*acme.lights"):
         check_session([stub(Servo)], sent=["huri.motion"], subscribed=["acme.lights"])
+
+
+def test_a_topic_the_server_publishes_itself_can_be_subscribed():
+    check_session(
+        [stub(Servo)],
+        sent=["huri.motion"],
+        subscribed=["huri.status"],
+        server_topics=["huri.status"],
+    )
+    with pytest.raises(CompatibilityError, match="huri.status"):
+        check_session([stub(Servo)], sent=["huri.motion"], subscribed=["huri.status"])
