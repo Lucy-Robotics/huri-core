@@ -1,4 +1,7 @@
 SRC := huri_core scripts tests
+CRITICAL_PATH := huri_core/core/*,huri_core/cli.py
+CRITICAL_OMIT := huri_core/core/user_config.py
+CRITICAL_FLOOR := 90
 
 # Run every check even if an earlier one fails, then fail at the end if any did.
 # black and isort rewrite the files; CI runs them with --check.
@@ -21,6 +24,9 @@ check:
 	$(MAKE) --no-print-directory test || rc=1; \
 	exit $$rc
 
+coverage-critical:
+	coverage report --include='$(CRITICAL_PATH)' --omit='$(CRITICAL_OMIT)' --skip-covered --fail-under=$(CRITICAL_FLOOR)
+
 bench:
 	pytest tests/benchmarks --benchmark-only --benchmark-columns=mean,median,rounds
 
@@ -30,4 +36,4 @@ BASE ?= origin/dev
 bench-compare:
 	scripts/bench_compare.sh "$(BASE)" "$(SUMMARY)" "$(RELEASE)"
 
-.PHONY: lint test check bench bench-compare
+.PHONY: lint test check coverage-critical bench bench-compare
