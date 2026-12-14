@@ -751,3 +751,9 @@ Layout:
   RELEASING.md and docs/ (`--siblings DIR` also resolves deep links into
   checkouts of the other repositories, `--external` fetches web links);
   tested by `tests/test_check_links.py`
+
+## Contributors
+
+HuRI is built by the Lucy Robotics team and by people from outside it: nine of
+them have had changes merged so far. [CONTRIBUTORS.md](CONTRIBUTORS.md) lists
+everyone and what they changed. Thank you all!
