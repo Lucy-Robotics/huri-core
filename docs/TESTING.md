@@ -64,26 +64,44 @@ for now.
 
 ## Coverage
 
-### Measured on 2026-11-05
+### Measured on 2026-12-03
 
 Branch coverage (lines and branches) of the shipped code on `dev`, tests
-excluded, with `pytest-cov`:
+excluded, with `pytest-cov`: huri-core at `54d2782`, huri-modules at
+`67b0c09` against huri-core 0.5.0, as CI installs it.
 
-| Repository | Tests | Time | Coverage |
-|---|---|---|---|
-| huri-core | 149 | 8 s | **81 %** |
-| huri-modules (`packages/`) | 368 | 43 s | **78 %** |
+| Repository | Tests | Time | All code | Critical path | Critical path's share of the code |
+|---|---|---|---|---|---|
+| huri-core | 408 | 14 s | **93 %** | **94 %** | 89 % (1347 of 1517 statements) |
+| huri-modules (`packages/`) | 646 | 41 s | **86 %** | **80 %** | 48 % (1770 of 3687 statements) |
+
+On 2026-11-05 the same measure gave 81 % (huri-core, 149 tests) and 78 %
+(huri-modules, 368 tests).
+
+### What counts as the critical path
+
+The files the six items of [the critical path](#the-critical-path) run
+through. Each repository's `Makefile` lists them (`CRITICAL_PATH`), and
+`make coverage-critical` reports their coverage after a `pytest --cov` run.
+
+| Repository | Critical path | Left out, and why |
+|---|---|---|
+| huri-core | `huri_core/core/` (bus, sessions, server, client SDK, plugins, manifests, compatibility checks, config) and `huri_core/cli.py` | `core/user_config.py` (a client's saved user id), `app.py` and `launch_huri.py` (the Ray Serve builder, checked end to end), `testing.py` (the test harness) |
+| huri-modules | `huri-events`; the modules a conversation runs through: VAD, STT, TAG, EMO + EAG, RAG + QAG (with the memory maintenance it runs), TTS (Piper, CosyVoice), MOV | `huri-hub` (the module registry tool), `huri-module-think` and `huri-module-lipsync` (optional), EMO's `react`/`out`/`expression` (optional modules), RAG's ingestion, chunker and memory inspection (offline tools, not run during a conversation) |
+
+The lowest files on the critical path are huri-modules' CosyVoice handle
+(62 %, needs a GPU), MOV's module (66 %, the gesture model), RAG's `rag.py`
+(71 %) and memory maintenance (69 %), and huri-core's `factory.py` (72 %).
 
 The gaps are mostly code that needs what the tests leave out on purpose:
 
-- **a Ray cluster**: huri-core `app.py` (the Ray Serve app builder, 0 %) and
-  `launch_huri.py` (0 %). The same logic is covered without Ray by
+- **a Ray cluster**: huri-core `launch_huri.py` (0 %). The Ray Serve app
+  builder `app.py` (91 %) and the server logic are covered without Ray by
   `test_server_session.py`;
-- **a GPU**: huri-module-tts' CosyVoice handle (27 %);
-- **hardware**: huri-module-mov (55 %);
+- **a GPU**: huri-module-tts' CosyVoice handle (62 %);
+- **the gesture model**: huri-module-mov's module (66 %);
 - **less tested logic that should be covered**: huri-module-rag's memory
-  maintenance (69 %) and `rag.py` (70 %), huri-core `user_config.py` (15 %)
-  and `factory.py` (64 %).
+  maintenance (69 %) and `rag.py` (71 %), and huri-core `factory.py` (72 %).
 
 ### Targets
 
@@ -91,14 +109,16 @@ The gaps are mostly code that needs what the tests leave out on purpose:
 |---|---|---|
 | huri-core | 80 % | 85 % |
 | huri-modules | 75 % | 80 % |
-| Critical path (above) | every item has a test that fails when it breaks | |
+| Critical path, huri-core | 90 % | 95 % |
+| Critical path, huri-modules | 75 % | 80 % |
+| Critical path, each item | has a test that fails when it breaks | |
 
 Why these numbers:
 
 - **The floor is about today's level, rounded down.** Coverage must not drop:
   CI fails when a repository goes below its floor.
-- **The goal closes the gaps that should be closed** (the RAG memory, the
-  user config, the factory), which brings each repository about 5 points up.
+- **The goal closes the gaps that should be closed** (the RAG memory and the
+  factory), which brings each repository about 5 points up.
 - **100 % is not a target.** The last part is Ray, GPU, audio-device and
   hardware glue. It is checked end to end (`docker.yml`, `install.yml`, the
   manual checks), where a mocked unit test would prove little.
@@ -108,11 +128,14 @@ Why these numbers:
 CI measures it on every push and pull request, with `pytest-cov`, and fails
 under the floor (`--cov-fail-under`): huri-core in each `pytest (python ...)`
 job, huri-modules in `pytest (huri-core pinned)`, where `pyproject.toml` leaves
-the tests out of the count. The report lists the uncovered lines. Locally:
+the tests out of the count. The report lists the uncovered lines. The next
+step, `make coverage-critical`, fails when the critical path goes under its
+own floor. Locally:
 
 ```sh
 pytest --cov=huri_core --cov-branch --cov-report=term-missing --cov-fail-under=80   # huri-core
 pytest --cov=packages --cov-branch --cov-report=term-missing --cov-fail-under=75    # huri-modules
+make coverage-critical                                                              # either, after pytest --cov
 ```
 
 ## Benchmarks
