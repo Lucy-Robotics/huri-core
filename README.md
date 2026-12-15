@@ -281,6 +281,16 @@ session goes on. A malformed JSON or binary frame, or event data that does
 not fit its topic, is also dropped with a warning naming the client; later
 frames are still processed.
 
+**Statuses.** `huri.status` (`STATUS_TOPIC`) is the one topic the server
+publishes itself, so a client can tell its user what went wrong. When a
+module raises, the session goes on, the error is logged, and a status is
+published: `{"level": "error", "code": "module_failed", "module": <its label>,
+"text": ...}`. A module may also yield a status among its events (a warning
+that it degrades, for instance); the bus sends that one to `huri.status`, not
+to the module's output topic. Like every topic, its class comes from an event
+package (huri-events' `Status`); without one registered, nothing is published
+and subscribing to `huri.status` is a `session_error`.
+
 `log` sets the session's traffic log levels, per module id (a key of
 `modules`) and per topic, as `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`
 (any case); an unknown level or a module id the session does not have is a
