@@ -730,6 +730,9 @@ on Python 3.10 to 3.12, the tests with only `huri-core[client]` installed (no
 Ray, no FastAPI), and a wheel build. What the static analysers reported on the
 four core repositories when the quality work started is in the
 [static analysis baseline](docs/quality/static-analysis-baseline-2026-10-31.md).
+The [regressions the tests caught](docs/quality/regressions.md) and how HuRI
+behaves when a dependency fails ([failure cases](docs/quality/failure-cases.md))
+are next to it.
 
 Layout:
 
