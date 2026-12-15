@@ -51,6 +51,10 @@ class BytesEvent(EventData[bytes]):
 
     @classmethod
     def from_wire(cls, data: bytes) -> "BytesEvent":
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                f"{cls.__name__} needs a binary frame, not {type(data).__name__}"
+            )
         return cls(data=data)
 
     def to_wire(self) -> bytes:

@@ -150,6 +150,9 @@ def test_a_frame_on_an_unknown_topic_is_dropped_not_fatal():
         b"\x00",
         b"\x00\x02\xff\xfe",
         json.dumps({"topic": "toy.word", "data": {"wrong": 1}}),
+        "[" * 100_000,
+        json.dumps({"topic": "toy.chunk", "data": {"text": "not bytes"}}),
+        frame("toy.word", b"not an object"),
     ],
 )
 def test_a_malformed_frame_is_dropped_not_fatal(bad_frame, serve_log):
@@ -234,6 +237,26 @@ def test_a_malformed_handshake_gets_a_session_error():
     for handshake_ in (json.JSONDecodeError("bad", "x", 0), ["not", "an", "object"]):
         ws = session(FakeSocket(handshake_))
         assert ws.sent[0]["type"] == "session_error" and ws.closed == 1008
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("user_id", {"not": "text"}),
+        ("user_id", ""),
+        ("modules", ["upper"]),
+        ("subscribe", "toy.loud"),
+        ("subscribe", [1]),
+        ("send", "toy.word"),
+        ("send", None),
+    ],
+)
+def test_a_handshake_field_of_the_wrong_type_is_refused_by_name(field, value):
+    raw = handshake({"a": {"name": "upper"}}, ["toy.loud"], ["toy.word"])
+    ws = session(FakeSocket({**raw, field: value}))
+    (reply,) = ws.sent
+    assert reply["type"] == "session_error" and ws.closed == 1008
+    assert f"`{field}`" in reply["error"]
 
 
 class Servo(Module):

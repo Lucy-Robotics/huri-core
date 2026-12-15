@@ -339,7 +339,13 @@ class HuRI:
                             data = event["data"]  # TODO client/server one function
 
                         event_data = self.event_factory.create(topic, data)
-                    except (KeyError, TypeError, ValueError, struct.error) as e:
+                    except (
+                        KeyError,
+                        TypeError,
+                        ValueError,
+                        RecursionError,
+                        struct.error,
+                    ) as e:
                         logger.warning(
                             "[HuRI] client %s: dropping malformed frame: %r",
                             client_config.user_id,
