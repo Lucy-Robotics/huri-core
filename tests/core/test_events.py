@@ -599,6 +599,30 @@ async def test_without_a_status_event_a_failure_is_only_logged(graph_logs):
 
 
 @pytest.mark.asyncio
+async def test_a_failing_status_subscriber_is_only_logged_not_reported_again(
+    graph_logs,
+):
+    class FailingStatusSink(DummyModule):
+        input_type = STATUS_TOPIC
+
+        async def process(self, data):
+            raise RuntimeError("closed")
+
+    graph = EventGraph("s-1", "alice", {FailingStatusSink: STT}, status_event=Status)
+    graph.register(FailingStatusSink())
+    received = _status_sink(graph)
+    warning = Status("warning", "memory_offline", "no memory")
+
+    await graph.publish(STATUS_TOPIC, warning)
+    await asyncio.wait_for(_settle(graph), timeout=1)
+
+    assert received == [warning]
+    assert [r.levelno for r in graph_logs.records if r.levelno >= logging.ERROR] == [
+        logging.ERROR
+    ]
+
+
+@pytest.mark.asyncio
 async def test_a_status_a_module_yields_goes_to_the_status_topic_not_its_output():
     class Answering(DummyModule):
         input_type = "question"

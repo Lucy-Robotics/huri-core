@@ -240,7 +240,7 @@ class EventGraph:
         return module.output_type
 
     async def _report_failure(self, module: Module, error: Exception) -> None:
-        if self._status_event is None:
+        if self._status_event is None or module.input_type == STATUS_TOPIC:
             return
         label = self._label(module)
         try:
