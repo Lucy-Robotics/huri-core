@@ -23,18 +23,20 @@ green required checks. Nobody approves their own pull request.
 
 1. The discussion stays in the issue or the pull request, each side with its
    reasons. Nothing is merged on that point meanwhile.
-2. Without an agreement after 7 days, the maintainers vote in the issue: one
-   voice each, and the majority decides.
+2. Without an agreement after 7 days, a maintainer calls a vote in the issue.
+   It stays open for 7 days, one voice each, and the majority of the votes cast
+   decides. Maintainers who do not vote are not counted, and machine accounts
+   do not vote.
 3. On a tie, the current behaviour stays, and the proposal can come back with
-   new facts. A change that weakens a safety default needs everyone's
-   agreement, not a majority.
+   new facts. A change that weakens a safety default needs the agreement of
+   every maintainer who votes, and at least two votes.
 4. The outcome and its reason are written in the issue before it is closed.
 
 ### When a release is made
 
 | Trigger | Release |
 |---|---|
-| A fix for a security problem, a crash or a broken installation is on `dev` | a patch, as soon as its checks are green |
+| A fix for a security problem, a crash or a broken installation has landed on `dev` | a patch, as soon as its checks are green |
 | A finished feature that users or modules wait for is on `dev` | a minor |
 | huri-core breaks its public surface | a minor of huri-core, then one of huri-modules |
 | None of these, but `dev` has held unreleased changes for a month | whatever the changes call for |
