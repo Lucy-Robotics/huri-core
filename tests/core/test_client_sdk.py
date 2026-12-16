@@ -95,7 +95,7 @@ def test_frames_round_trip():
         '{"type": "status"}',
         "[]",
         "null",
-        pytest.param("[" * 2000 + "]" * 2000, id="deeply-nested-json"),
+        pytest.param("[" * 100_000 + "]" * 100_000, id="deeply-nested-json"),
         '"not an object"',
         "not JSON: PRIVATE_FRAME_CONTENT",
         '{"topic": "toy.token"}',
