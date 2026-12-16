@@ -743,10 +743,14 @@ CI (`.github/workflows/ci.yml`) runs the lint and the link check, the tests
 on Python 3.10 to 3.12, the tests with only `huri-core[client]` installed (no
 Ray, no FastAPI), and a wheel build. What the static analysers reported on the
 four core repositories when the quality work started is in the
-[static analysis baseline](docs/quality/static-analysis-baseline-2026-10-31.md).
-The [regressions the tests caught](docs/quality/regressions.md) and how HuRI
-behaves when a dependency fails ([failure cases](docs/quality/failure-cases.md))
-are next to it.
+[static analysis baseline](docs/quality/static-analysis-baseline-2026-10-31.md);
+[the latest report](docs/quality/static-analysis-2026-12-15.md) compares with it.
+Next to them are the [regressions the tests caught](docs/quality/regressions.md),
+how HuRI behaves when a dependency fails
+([failure cases](docs/quality/failure-cases.md)), the
+[lint rules](docs/quality/lint-rules.md), the
+[technical debt](docs/quality/technical-debt.md) and the
+[changes CI blocked](docs/quality/ci-blocked-changes.md).
 
 Layout:
 

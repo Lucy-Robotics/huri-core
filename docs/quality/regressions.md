@@ -20,7 +20,7 @@ and the fix. A red run fixed by changing the test is not an entry.
 | Pull request | huri-modules [#21](https://github.com/Lucy-Robotics/huri-modules/pull/21) (`mvr/add-think-lips`), adding the lips-sync and think modules |
 | Caught by | `tests/test_module_requirements.py::test_every_curated_module_installs_together_on_each_variant[cpu]`, `[nvidia]`, `[amd]` (moved to `tests/tooling/test_module_requirements.py`) |
 | Run | [42877249404](https://github.com/Lucy-Robotics/huri-modules/actions/runs/42877249404), `ConflictError: these modules cannot be installed together` |
-| What broke | lips-sync pinned `transformers==4.46.3` in its requirement files, while the other modules pin 4.51.3. The guarantee that every curated module installs in one environment, on each hardware variant, was broken: `./install.sh` with lips-sync and RAG would have failed to resolve. |
+| What broke | lips-sync pinned `transformers==4.46.3` on CPU, while the emotion (emo), motion (mov) and CosyVoice TTS modules pin 4.51.3 there. The guarantee that every curated module installs in one environment, on each hardware variant, was broken: `./install.sh` with lips-sync and any of those three on CPU would have failed to resolve. |
 | Fix | commit `62d4d3b79` "fix: lips-sync's pins match the other modules', and the new modules are in the metapackage": lips-sync's requirement files (`transformers` 4.46.3 → 4.51.3), plus the new modules added to the metapackage |
 
 ## 2. A curated module published outside the `huri.*` namespace
