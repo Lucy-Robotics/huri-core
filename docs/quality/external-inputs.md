@@ -6,7 +6,7 @@ names the problem, and it never ends another client's session.
 
 | Input | Checks | When it is wrong | Tested by |
 |---|---|---|---|
-| Session handshake, client to server | a JSON object; `user_id`, `modules`, `subscribe`, `send`, `log`, `event_policy` and `latest_only` have the right type; the modules are enabled; the topics fit together | `session_error` naming the field, then close code 1008 | `tests/core/test_server_session.py` |
+| Session handshake, client to server | a JSON object; `user_id`, `modules`, `subscribe`, `send`, `log`, `event_policy` and `latest_only` have the right type, and so do each module entry and its `name`, `module` and `args`; the modules are enabled; the topics fit together | `session_error` naming the field, then close code 1008 | `tests/core/test_server_session.py` |
 | Text frame, client to server | valid JSON with `topic` and `data`, a known topic, the event's fields, not nested beyond what Python can parse | the frame is dropped with a WARNING, the session goes on | `test_a_malformed_frame_is_dropped_not_fatal` |
 | Binary frame, client to server | a complete header, a UTF-8 topic, a known topic, an event that is carried as bytes | same | same |
 | Interrupt rules of a session | known topics, well-formed rules | the session is refused | `tests/core/test_event_policy.py` |

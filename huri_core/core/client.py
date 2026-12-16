@@ -50,7 +50,7 @@ from urllib.parse import urlsplit, urlunsplit
 import websockets
 from omegaconf import OmegaConf
 
-from huri_core.core.dataclasses.config import ClientConfig, LogConfig, _latest_only_list
+from huri_core.core.dataclasses.config import ClientConfig, LogConfig, _topic_list
 from huri_core.core.events import EventData, _safe_summary
 from huri_core.core.user_config import get_or_create_and_save_user_id
 
@@ -242,7 +242,9 @@ class HuRIClient:
         self.connect_kwargs: Dict[str, Any] = {"max_size": None}
         self.connect_kwargs.update(connect_kwargs or {})
         self.modules = {k: dict(v) for k, v in modules.items()}
-        self.sends = list(sends)
+        self.sends = _topic_list(
+            "send", sends if isinstance(sends, str) else list(sends)
+        )
         self.user_id = user_id or str(uuid.uuid4())
         self.log = (
             LogConfig() if log is None else LogConfig.from_dict(log, self.modules)
@@ -251,7 +253,7 @@ class HuRIClient:
         if not isinstance(event_policy, Mapping):
             raise ValueError(f"`event_policy` must be a mapping, not {event_policy!r}")
         self.event_policy = dict(event_policy)
-        self.latest_only = _latest_only_list(latest_only)
+        self.latest_only = _topic_list("latest_only", latest_only)
         self._subs: Dict[str, _Subscription] = {}
         self._ws: Optional[websockets.ClientConnection] = None
         self._tasks: List[asyncio.Task] = []

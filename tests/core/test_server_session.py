@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional
 
 import pytest
 
+from huri_core.core.dataclasses.config import ClientConfig
 from huri_core.core.events import BytesEvent, JsonEvent
 from huri_core.core.huri import HuRI
 from huri_core.core.module import Module, ModuleWithId
@@ -244,11 +245,13 @@ def test_a_malformed_handshake_gets_a_session_error():
     [
         ("user_id", {"not": "text"}),
         ("user_id", ""),
+        ("user_id", "  "),
+        ("user_id", True),
+        ("user_id", 1.5),
         ("modules", ["upper"]),
         ("subscribe", "toy.loud"),
         ("subscribe", [1]),
         ("send", "toy.word"),
-        ("send", None),
     ],
 )
 def test_a_handshake_field_of_the_wrong_type_is_refused_by_name(field, value):
@@ -257,6 +260,36 @@ def test_a_handshake_field_of_the_wrong_type_is_refused_by_name(field, value):
     (reply,) = ws.sent
     assert reply["type"] == "session_error" and ws.closed == 1008
     assert f"`{field}`" in reply["error"]
+
+
+@pytest.mark.parametrize(
+    "entry, field",
+    [
+        ("upper", "modules.a"),
+        (None, "modules.a"),
+        ({"name": ["upper"]}, "modules.a.name"),
+        ({"module": 3}, "modules.a.module"),
+        ({"name": "upper", "args": "x"}, "modules.a.args"),
+    ],
+)
+def test_a_module_entry_of_the_wrong_type_is_refused_by_name(entry, field):
+    ws = session(FakeSocket(handshake({"a": entry}, ["toy.loud"], ["toy.word"])))
+    (reply,) = ws.sent
+    assert reply["type"] == "session_error" and ws.closed == 1008
+    assert f"`{field}`" in reply["error"]
+
+
+def test_an_integer_user_id_is_accepted():
+    raw = handshake({"a": {"name": "upper"}}, ["toy.loud"], ["toy.word"])
+    ws = session(FakeSocket({**raw, "user_id": 7}))
+    assert ws.sent[0] == {"type": "session_init", "user_id": 7}
+
+
+def test_null_args_and_topic_lists_count_as_empty():
+    raw = handshake({"a": {"name": "upper", "args": None}}, None, None)
+    config = ClientConfig.from_dict(raw)
+    assert config.modules["a"].args == {}
+    assert config.subscribe == config.send == []
 
 
 class Servo(Module):

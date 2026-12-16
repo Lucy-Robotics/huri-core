@@ -269,6 +269,10 @@ optionally the `log` levels of its traffic.
 }
 ```
 
+`user_id` is a non-empty text or an integer. A field of the wrong type is
+refused by name; [external inputs](docs/quality/external-inputs.md) lists what
+is checked, here and on every other input.
+
 The server builds the pipeline (one instance of each module for this session),
 checks its wiring, and answers `{"type": "session_init", "user_id": ...}`, or
 `{"type": "session_error", "error": ..., "server_modules": [...]}` and closes
