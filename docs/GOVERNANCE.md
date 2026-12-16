@@ -12,8 +12,37 @@ release.
 
 Decisions are taken in the open, in the issue or the pull request concerned,
 with the reason written down. A question that needs a decision before work can
-start is an issue labelled `discussion`. When the maintainers do not agree, the
-team decides together and records the outcome in that issue.
+start is an issue labelled `discussion`.
+
+### Approving a change
+
+A pull request needs the approval of a maintainer who did not write it, and
+green required checks. Nobody approves their own pull request.
+
+### When maintainers disagree
+
+1. The discussion stays in the issue or the pull request, each side with its
+   reasons. Nothing is merged on that point meanwhile.
+2. Without an agreement after 7 days, a maintainer calls a vote in the issue.
+   It stays open for 7 days, one voice each, and the majority of the votes cast
+   decides. Maintainers who do not vote are not counted, and machine accounts
+   do not vote.
+3. On a tie, the current behaviour stays, and the proposal can come back with
+   new facts. A change that weakens a safety default needs the agreement of
+   every maintainer who votes, and at least two votes.
+4. The outcome and its reason are written in the issue before it is closed.
+
+### When a release is made
+
+| Trigger | Release |
+|---|---|
+| A fix for a security problem, a crash or a broken installation has landed on `dev` | a patch, as soon as its checks are green |
+| A finished feature that users or modules wait for is on `dev` | a minor |
+| huri-core breaks its public surface | a minor of huri-core, then one of huri-modules |
+| None of these, but `dev` has held unreleased changes for a month | whatever the changes call for |
+
+Any maintainer can ask for a release. [RELEASING.md](../RELEASING.md) says how
+it is made.
 
 ## Open to proposals
 
@@ -46,7 +75,7 @@ The maintainers decide, and a pull request on them waits for that decision.
 | Releases: version numbers, tags, what goes to `main`, PyPI | a release is a promise to the users about what works with what |
 | The pinned versions: `versions.env`, `constraints.txt`, the default models | they decide what installs and runs together; the installer and CI are tested against them |
 | Merge rights, branch rules, required CI checks, secrets and the GitHub settings | they protect the code and the release pipeline |
-| The roadmap: which issues the team works on, and when | the team answers for its commitments and its time |
+| The [roadmap](https://github.com/orgs/Lucy-Robotics/projects/7): which issues the team works on, and when | the team answers for its commitments and its time |
 | The licence, GPL-3.0 | contributions are accepted under the repository's licence, GPL-3.0, with no other agreement to sign. Changing it would need every contributor's consent |
 
 ## Changing this page
