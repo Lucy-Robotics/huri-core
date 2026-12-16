@@ -12,6 +12,7 @@ from typing import Any, Dict, Optional
 
 import pytest
 
+from huri_core.core.dataclasses.config import ClientConfig
 from huri_core.core.events import BytesEvent, JsonEvent
 from huri_core.core.huri import HuRI
 from huri_core.core.module import Module, ModuleWithId
@@ -150,6 +151,9 @@ def test_a_frame_on_an_unknown_topic_is_dropped_not_fatal():
         b"\x00",
         b"\x00\x02\xff\xfe",
         json.dumps({"topic": "toy.word", "data": {"wrong": 1}}),
+        "[" * 100_000,
+        json.dumps({"topic": "toy.chunk", "data": {"text": "not bytes"}}),
+        frame("toy.word", b"not an object"),
     ],
 )
 def test_a_malformed_frame_is_dropped_not_fatal(bad_frame, serve_log):
@@ -234,6 +238,58 @@ def test_a_malformed_handshake_gets_a_session_error():
     for handshake_ in (json.JSONDecodeError("bad", "x", 0), ["not", "an", "object"]):
         ws = session(FakeSocket(handshake_))
         assert ws.sent[0]["type"] == "session_error" and ws.closed == 1008
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("user_id", {"not": "text"}),
+        ("user_id", ""),
+        ("user_id", "  "),
+        ("user_id", True),
+        ("user_id", 1.5),
+        ("modules", ["upper"]),
+        ("subscribe", "toy.loud"),
+        ("subscribe", [1]),
+        ("send", "toy.word"),
+    ],
+)
+def test_a_handshake_field_of_the_wrong_type_is_refused_by_name(field, value):
+    raw = handshake({"a": {"name": "upper"}}, ["toy.loud"], ["toy.word"])
+    ws = session(FakeSocket({**raw, field: value}))
+    (reply,) = ws.sent
+    assert reply["type"] == "session_error" and ws.closed == 1008
+    assert f"`{field}`" in reply["error"]
+
+
+@pytest.mark.parametrize(
+    "entry, field",
+    [
+        ("upper", "modules.a"),
+        (None, "modules.a"),
+        ({"name": ["upper"]}, "modules.a.name"),
+        ({"module": 3}, "modules.a.module"),
+        ({"name": "upper", "args": "x"}, "modules.a.args"),
+    ],
+)
+def test_a_module_entry_of_the_wrong_type_is_refused_by_name(entry, field):
+    ws = session(FakeSocket(handshake({"a": entry}, ["toy.loud"], ["toy.word"])))
+    (reply,) = ws.sent
+    assert reply["type"] == "session_error" and ws.closed == 1008
+    assert f"`{field}`" in reply["error"]
+
+
+def test_an_integer_user_id_is_accepted():
+    raw = handshake({"a": {"name": "upper"}}, ["toy.loud"], ["toy.word"])
+    ws = session(FakeSocket({**raw, "user_id": 7}))
+    assert ws.sent[0] == {"type": "session_init", "user_id": 7}
+
+
+def test_null_args_and_topic_lists_count_as_empty():
+    raw = handshake({"a": {"name": "upper", "args": None}}, None, None)
+    config = ClientConfig.from_dict(raw)
+    assert config.modules["a"].args == {}
+    assert config.subscribe == config.send == []
 
 
 class Servo(Module):

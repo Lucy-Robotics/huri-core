@@ -109,13 +109,38 @@ class LogConfig:
         )
 
 
-def _latest_only_list(value: Any) -> List[str]:
-    """`latest_only` as a list of topics (None is empty), or ValueError."""
+def _topic_list(key: str, value: Any) -> List[str]:
+    """`key`'s value as a list of topics (None is empty), or ValueError."""
     if value is None:
         return []
     if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
-        raise ValueError(f"`latest_only` must be a list of topics, not {value!r}")
+        raise ValueError(f"`{key}` must be a list of topics, not {value!r}")
     return list(value)
+
+
+def _user_id(value: Any) -> Any:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (str, int))
+        or (isinstance(value, str) and not value.strip())
+    ):
+        raise ValueError(
+            f"`user_id` must be a non-empty text or an integer, not {value!r}"
+        )
+    return value
+
+
+def _module_config(module_id: Hashable, raw: Any) -> ModuleConfig:
+    field_name = f"modules.{module_id}"
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"`{field_name}` must be a mapping, not {raw!r}")
+    for key in ("name", "module"):
+        if not isinstance(raw.get(key), (str, type(None))):
+            raise ValueError(f"`{field_name}.{key}` must be a text, not {raw[key]!r}")
+    args = {} if raw.get("args") is None else raw["args"]
+    if not isinstance(args, Mapping):
+        raise ValueError(f"`{field_name}.args` must be a mapping, not {args!r}")
+    return ModuleConfig.from_dict({**raw, "args": args})
 
 
 @dataclass
@@ -156,19 +181,22 @@ class ClientConfig:
         event_policy = {} if raw.get("event_policy") is None else raw["event_policy"]
         if not isinstance(event_policy, Mapping):
             raise ValueError(f"`event_policy` must be a mapping, not {event_policy!r}")
+        raw_modules = raw.get("modules", {})
+        if not isinstance(raw_modules, Mapping):
+            raise ValueError(f"`modules` must be a mapping, not {raw_modules!r}")
         modules = {
-            module_id: ModuleConfig.from_dict(mod_raw)
-            for module_id, mod_raw in raw.get("modules", {}).items()
+            module_id: _module_config(module_id, mod_raw)
+            for module_id, mod_raw in raw_modules.items()
         }
         return cls(
-            user_id=raw["user_id"],
+            user_id=_user_id(raw["user_id"]),
             huri_url=raw.get("huri_url", ""),
             modules=modules,
-            subscribe=list(raw.get("subscribe", [])),
-            send=list(raw.get("send", [])),
+            subscribe=_topic_list("subscribe", raw.get("subscribe", [])),
+            send=_topic_list("send", raw.get("send", [])),
             log=LogConfig.from_dict(
                 {} if raw.get("log") is None else raw["log"], modules
             ),
             event_policy=dict(event_policy),
-            latest_only=_latest_only_list(raw.get("latest_only")),
+            latest_only=_topic_list("latest_only", raw.get("latest_only")),
         )

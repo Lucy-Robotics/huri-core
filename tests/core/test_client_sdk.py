@@ -1190,3 +1190,10 @@ def test_latest_only_that_is_not_a_list_of_topics_is_refused_by_the_config(
 def test_a_client_given_bad_latest_only_fails_before_connecting(latest_only):
     with pytest.raises(ValueError, match="latest_only"):
         HuRIClient("ws://x", modules={}, latest_only=latest_only)
+
+
+def test_sends_given_as_one_text_is_refused_not_split_into_letters():
+    with pytest.raises(ValueError, match="`send` must be a list of topics"):
+        HuRIClient("ws://unused", modules={}, sends="toy.question")
+    client = HuRIClient("ws://unused", modules={}, sends=("toy.question",))
+    assert client.sends == ["toy.question"]
