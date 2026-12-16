@@ -1,7 +1,8 @@
 # Lint rules: adopted and disabled
 
 What the static analysers enforce in HuRI's repositories, what is switched off
-and why. The settings are in each repository's `pyproject.toml`.
+and why. The settings are in each repository's `pyproject.toml` and CI
+workflow.
 
 ## Adopted: CI blocks the pull request
 

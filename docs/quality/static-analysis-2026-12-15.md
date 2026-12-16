@@ -19,12 +19,12 @@ Bandit counts are high / medium / low; shellcheck counts are warning / info.
 
 | Repository | black, isort, flake8 | mypy | bandit: October | bandit: now | shellcheck: October | shellcheck: now |
 |---|---|---|---|---|---|---|
-| huri-core | 0 | 0 | 0 / 1 / 2 | 0 / 3 / 5 | no scripts | not run |
+| huri-core | 0 | 0 | 0 / 1 / 2 | 0 / 3 / 5 | no scripts | 0 / 3 |
 | huri-modules | 0 | 0 (was 1) | 1 / 3 / 15 | 0 / 5 / 19 | 6 / 2 | 4 / 7 |
-| HuRI-CLI | 0 | 0 | 0 / 0 / 2 | 0 / 1 / 5 | no scripts | not run |
+| HuRI-CLI | 0 | 0 | 0 / 0 / 2 | 0 / 1 / 5 | no scripts | no scripts |
 | huri-plugin-template | 0 | 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 | 0 / 0 |
-| **Total** | **0** | **0 (was 1)** | **1 / 4 / 19** | **0 / 9 / 29** | **6 / 2** | **4 / 7** |
-| huri-playground (new) | 0 | 0 | | 0 / 0 / 4 | | not run |
+| **Total** | **0** | **0 (was 1)** | **1 / 4 / 19** | **0 / 9 / 29** | **6 / 2** | **4 / 10** |
+| huri-playground (new) | 0 | 0 | | 0 / 0 / 4 | | 0 / 0 |
 
 ## Fixed since October
 
@@ -45,7 +45,7 @@ Bandit counts are high / medium / low; shellcheck counts are warning / info.
 | B101 `assert` | 8 low | same kind of uses as in October | kept |
 | B110 `except: pass` | 3 low | `huri_rag/rag.py:365,628`, HuRI-CLI `audio.py:96` | the two in RAG: [technical debt](technical-debt.md) |
 | shellcheck warnings | 4 | `scripts/install_local.sh:81,137,1929,2197` | [technical debt](technical-debt.md) |
-| shellcheck info | 7 | `bench_compare.sh`, `install_local.sh`, `test_install.sh` | kept: style |
+| shellcheck info | 10 | huri-core `bench_compare.sh` (3); huri-modules `bench_compare.sh`, `install_local.sh`, `test_install.sh` (7) | kept: style |
 
 The medium and low counts rose mostly because three repositories gained a
 `release_plan.py`, which calls `git` and reads PyPI. huri-playground's 4 low
@@ -57,6 +57,7 @@ browser may already have closed.
 - The template was analysed with the same black, isort, flake8 and mypy as the
   other repositories, not with its own newer ones.
 - The template's package is now `example`, not `huri_example`.
-- mypy ran in each repository's own lint environment. With numpy installed as
-  well, it reports 13 errors in huri-modules' think and lips-sync packages that
-  CI does not see: [technical debt](technical-debt.md).
+- mypy ran in each repository's own lint environment. With numpy 1.26.4
+  installed as well (think and lips-sync pin `numpy<2`), it reports 13 errors
+  in those two packages that CI does not see: [technical debt](technical-debt.md).
+  With numpy 2, mypy stops on numpy's own stubs instead.

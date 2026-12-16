@@ -1,7 +1,8 @@
-from typing import Collection, Hashable, List, Mapping, Optional
+from typing import Collection, Hashable, List, Mapping, Optional, Type
 
 from .bus import EventGraph
 from .dataclasses.config import LogConfig
+from .events import EventData
 from .module import Module
 from .policy import EventPolicy
 
@@ -32,6 +33,7 @@ class Session:
         module_ids: Optional[Mapping[int, Hashable]] = None,
         policy: Optional[EventPolicy] = None,
         latest_only: Collection[str] = (),
+        status_event: Optional[Type[EventData]] = None,
     ) -> None:
         self.event_graph = EventGraph(
             session_id,
@@ -42,6 +44,7 @@ class Session:
             module_ids=module_ids,
             policy=policy,
             latest_only=latest_only,
+            status_event=status_event,
         )
 
         for module in modules:

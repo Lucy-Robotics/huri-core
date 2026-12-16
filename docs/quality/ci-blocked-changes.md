@@ -2,18 +2,24 @@
 
 Cases where the required checks stopped a broken change before it was merged.
 
-## huri-modules #21: two new modules that could not be installed with the others
+The failures caught by the tests are in
+[regressions caught by tests](regressions.md); this page keeps the ones caught
+by the other checks, packaging and lint.
+
+## huri-modules #21: a package that could not be published
 
 | | |
 |---|---|
 | Pull request | [huri-modules#21](https://github.com/Lucy-Robotics/huri-modules/pull/21), opened on 2026-11-10 at 18:20 UTC |
 | Red run | [42877249404](https://github.com/Lucy-Robotics/huri-modules/actions/runs/42877249404), 2026-11-10 18:38 UTC, at `3b24f9cc4` |
-| Failing jobs | `pytest (huri-core pinned)` and `sdist + wheel of every package` |
-| What was broken | lips-sync pinned `transformers==4.46.3` while the other modules pin 4.51.3: `ConflictError: these modules cannot be installed together` |
-| Without CI | `./install.sh` would have failed for anyone choosing lips-sync with RAG |
-| Fix | `62d4d3b79`, the same evening. The next [run](https://github.com/Lucy-Robotics/huri-modules/actions/runs/42881129683) was still red, for a topic outside `huri.*`, fixed in `5c41db58e` |
-| Green | 2026-11-12, at `a6a94ce80` |
+| Failing job | `sdist + wheel of every package` |
+| What was broken | the new `huri-events-lips` package had no README, so no `long_description`, and `twine check` refused its sdist and wheel |
+| Fix | `0e908d1eb`, which adds the README |
 | Merged | 2026-11-13 13:23 UTC, after the checks of its last commit had passed |
+
+The pytest job of the same run failed too, for other reasons: see regressions
+[1](regressions.md#1-two-curated-modules-could-no-longer-be-installed-together)
+and [2](regressions.md#2-a-curated-module-published-outside-the-huri-namespace).
 
 ## huri-modules #83: a smaller case
 
