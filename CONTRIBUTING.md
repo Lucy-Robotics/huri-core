@@ -114,6 +114,38 @@ and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#versions-and-how-a-core-change-p
   `.huri-local/secrets.env` or the environment.
 - Code, commits, issues and pull requests are written in English.
 
+## AI-assisted contributions
+
+You may use an AI coding assistant, whether you are on the team or not.
+Most of the maintainers' own pull requests are written with one. The rules
+are the same for every line, whoever or whatever typed it:
+
+- **Say so.** The pull request says that an assistant wrote part of it (a
+  line such as "Generated with …"), and the commits keep the assistant's
+  `Co-Authored-By:` trailer. Reviewers then know what to look at, and the
+  history stays honest.
+- **A person answers for it.** The author of the pull request is
+  responsible for every line. They can explain any change in it, and they
+  answer the review themselves. A pull request its author cannot explain is
+  closed.
+- **A person decides what to build.** For anything bigger than a typo, the
+  issue says what is wanted and how to tell it is done before the code is
+  written (see [Submitting a change](#submitting-a-change)).
+- **Same evidence as any change.** A fix comes with a test that fails
+  without it. "How it was tested" says what was run and what it gave, not
+  what should pass.
+- **A person approves.** An assistant may help prepare a review, but the
+  approval comes from a maintainer who is not the author, has read the
+  change and has run what needed running. An assistant never approves or
+  merges.
+- **Decisions stay with people.** A change to the public surface, the safety
+  defaults, the curated set or the licence follows
+  [docs/GOVERNANCE.md](docs/GOVERNANCE.md), whatever wrote the code.
+- **Only what you may share.** Don't give an assistant secrets, private data
+  or code you have no right to share. As for any contribution, you need the
+  right to submit the code under GPL-3.0, so don't submit output that copies
+  code from elsewhere.
+
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):

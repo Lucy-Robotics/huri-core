@@ -11,3 +11,4 @@ Closes #
 - [ ] Lint and tests pass locally (`make check`, or the commands of the README)
 - [ ] Tests cover the change
 - [ ] The docs say what changed, when users or module authors see it
+- [ ] If an AI assistant wrote part of it, this pull request says so and I can explain every change ([AI-assisted contributions](https://github.com/Lucy-Robotics/huri-core/blob/dev/CONTRIBUTING.md#ai-assisted-contributions))
